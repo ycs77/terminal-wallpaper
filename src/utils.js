@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import { execFileSync } from 'node:child_process'
 
 export function copyStubScripts() {
   const homeDir = os.homedir()
@@ -12,8 +13,22 @@ export function copyStubScripts() {
   fs.copyFileSync(stubFile, targetFile)
 
   const vbsFile = path.resolve(projectRoot, 'stub', 'start.vbs')
+  let vbsContent = fs.readFileSync(vbsFile, 'utf-8')
+
+  try {
+    const nodePath = execFileSync('mise', ['which', 'node'], {
+      encoding: 'utf-8',
+      windowsHide: true,
+    }).trim()
+    vbsContent = vbsContent.replace('C:\\Program Files\\nodejs\\node.exe', () => nodePath)
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error
+    }
+  }
+
   const targetVbsFile = path.resolve(userWallpaperDir, 'start.vbs')
-  fs.copyFileSync(vbsFile, targetVbsFile)
+  fs.writeFileSync(targetVbsFile, vbsContent, 'utf-8')
 }
 
 export function printWindowsTerminalConfigInstruction() {
